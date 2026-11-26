@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Campus — Tests</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #f5f6f8;
+      color: #1f2933;
+      line-height: 1.5;
+      padding: 24px 20px;
+    }
+    .sc-wrap { max-width: 760px; margin: 0 auto; }
+    h1 { font-size: 1.4rem; margin: 0 0 8px; }
+    p.sc-note { color: #627d98; font-size: 0.9rem; margin: 0 0 20px; }
+
+    /* --- Test table --- */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 14px;
+      font-size: 0.85rem;
+      border-bottom: 1px solid #e4e7eb;
+      vertical-align: top;
+    }
+    th {
+      background: #eef2f7;
+      font-weight: 600;
+      color: #334e68;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    tr:last-child td { border-bottom: none; }
+    td.sc-pass { color: #2f855a; font-weight: 700; }
+    td.sc-fail { color: #c53030; font-weight: 700; }
+    td.sc-skip { color: #b7791f; font-weight: 700; }
+    td.sc-code {
+      font-family: "SF Mono", "Fira Mono", "Consolas", monospace;
+      font-size: 0.8rem;
+    }
+    .sc-summary {
+      margin-top: 20px;
+      padding: 16px 20px;
+      border-radius: 12px;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      font-size: 1rem;
+      font-weight: 600;
+    }
+    .sc-detail {
+      margin-top: 16px;
+      padding: 16px 20px;
+      border-radius: 12px;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      white-space: pre-wrap;
+      font-family: "SF Mono", "Fira Mono", "Consolas", monospace;
+      font-size: 0.82rem;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+    .sc-actions { margin-top: 20px; display: flex; gap: 12px; flex-wrap: wrap; }
+    button.sc-btn {
+      padding: 10px 18px;
+      border: none;
+      border-radius: 8px;
+      background: #2b6cb0;
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.sc-btn:hover { background: #234e87; }
+    button.sc-btn.sc-secondary { background: #4a5568; }
+    button.sc-btn.sc-secondary:hover { background: #2d3748; }
+
+    @media (max-width: 400px) {
+      body { padding: 16px 10px; }
+      th, td { padding: 8px 10px; font-size: 0.78rem; }
+      .sc-detail { font-size: 0.72rem; padding: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sc-wrap">
+    <h1>Smart Campus Availability — Test Results</h1>
+    <p class="sc-note">
+      8 cases (T1–T8). Open this page and click "Run tests". The page does not
+      auto-run; you trigger it so you can inspect results. All output uses
+      textContent, never innerHTML.
+    </p>
+
+    <div class="sc-actions">
+      <button class="sc-btn" id="run-btn">Run tests</button>
+      <button class="sc-btn sc-secondary" id="clear-btn">Clear</button>
+    </div>
+
+    <table id="test-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Description</th>
+          <th>Inputs</th>
+          <th>Expected</th>
+          <th>Actual</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="test-body"></tbody>
+    </table>
+
+    <div class="sc-summary" id="test-summary">Not run yet.</div>
+    <div class="sc-detail" id="test-detail"></div>
+  </div>
+
+  <script src="validation.js"></script>
+  <script src="availability.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      var V = window.SC_VALIDATION;
+      var A = window.SC_AVAILABILITY;
+
+      // Fixed "now" for deterministic tests: 2026-12-09 12:00 UTC.
+      // This is before all fixed bookings on 2026-12-10, so any valid
+      // 2026-12-10 start is in the future.
+      var FIXED_NOW = Date.UTC(2026, 11, 9, 12, 0, 0);
+
+      var REASON = V.REASON;
+
+      // Test definitions. Each returns { expected, actual }.
+      var tests = [
+        {
+          id: 'T1',
+          desc: 'Valid free slot (11:00–12:00, 60 min, not blocked)',
+          inputs: { date: '2026-12-10', time: '11:00', dur: 60, blocked: false },
+          run: function () {
+            var r = A.checkAvailability('2026-12-10', '11:00', 60, false, FIXED_NOW);
+            return {
+              expected: { available: true, reasonCode: REASON.AVAILABLE },
+              actual: { available: r.available, reasonCode: r.reasonCode }
+            };
+          }
+        },
+        {
+          id: 'T2',
+          desc: 'Overlap with B1 (10:30–11:30 overlaps 10:00–11:00)',
+          inputs: { date: '2026-12-10', time: '10:30', dur: 60, blocked: false },
+          run: function () {
+            var r = A.checkAvailability('2026-12-10', '10:30', 60, false, FIXED_NOW);
+            return {
+              expected: { available: false, reasonCode: REASON.OVERLAP },
+              actual: { available: r.available, reasonCode: r.reasonCode }
+            };
+          }
+        },
+        {
+          id: 'T3',
+          desc: 'Room blocked (valid time, blocked=true)',
+          inputs: { date: '2026-12-10', time: '11:00', dur: 60, blocked: true },
+          run: function () {
+            var r = A.checkAvailability('2026-12-10', '11:00', 60, true, FIXED_NOW);
+            return {
+              expected: { available: false, reasonCode: REASON.ROOM_BLOCKED },
+              actual: { available: r.available, reasonCode: r.reasonCode }
+            };
+          }
+        },
+        {
+          id: 'T4',
+          desc: 'Duration 0 (invalid)',
+          inputs: { date: '2026-12-10', time: '11:00', dur: 0, blocked: false },
+          run: function () {
+            var r = A.checkAvailability('2026-12-10', '11:00', 0, false, FIXED_NOW);
+            return {
+              expected: { available: false, reasonCode: REASON.INVALID_DURATION },
+              actual: { available: r.available, reasonCode: r.reasonCode }
+            };
+          }
+        },
+        {
+          id: 'T5',
+          desc: 'Duration 121 (exceeds max 120)',
+          inputs: { date: '2026-12-10', time: '11:00', dur: 121, blocked: false },
+          run: function () {
+            var r = A.checkAvailability('2026-12-10', '11:00', 121, false, FIXED_NOW);
+            return {
+              expected: { available: false, reasonCode: REASON.INVALID_DURATION },
+              actual: { available: r.available, reasonCode: r.reasonCode }
+            };
+          }
+        },
+        {
+          id: 'T6',
+          desc: 'Past start (2026-12-08 10:00, before FIXED_NOW)',
+          inputs: { date: '2026-12-08', time: '10:00', dur: 60, blocked: false },
+          run: function () {
+            var r = A.checkAvailability('2026-12-08', '10:00', 60, false, FIXED_NOW);
+            return {
+              expected: { available: false, reasonCode: REASON.INVALID_START_PAST },
+              actual: { available: r.available, reasonCode: r.reasonCode }
+            };
+          }
+        },
+        {
+          id: 'T7',
+          desc: 'Adjacent interval 11:00–12:00 is Available (touches B1 end)',
+          inputs: { date: '2026-12-10', time: '11:00', dur: 60, blocked: false },
+          run: function () {
+            var r = A.checkAvailability('2026-12-10', '11:00', 60, false, FIXED_NOW);
+            return {
+              expected: { available: true, reasonCode: REASON.AVAILABLE },
+              actual: { available: r.available, reasonCode: r.reasonCode }
+            };
+          }
+        },
+        {
+          id: 'T8',
+          desc: 'Bookings array unchanged after checks (AC5)',
+          inputs: { action: 'freeze check' },
+          run: function () {
+            // Snapshot before
+            var before = A.getBookings().map(function (b) {
+              return { id: b.id, startMs: b.startMs, endMs: b.endMs };
+            });
+
+            // Run several checks that would mutate if they could
+            A.checkAvailability('2026-12-10', '10:30', 60, false, FIXED_NOW);
+            A.checkAvailability('2026-12-10', '14:00', 90, false, FIXED_NOW);
+            A.checkAvailability('2026-12-10', '11:00', 0, false, FIXED_NOW);
+            A.checkAvailability('2026-12-10', '09:00', 30, true, FIXED_NOW);
+
+            // Snapshot after
+            var after = A.getBookings().map(function (b) {
+              return { id: b.id, startMs: b.startMs, endMs: b.endMs };
+            });
+
+            var same =
+              before.length === after.length &&
+              before.every(function (b, i) {
+                return b.id === after[i].id &&
+                       b.startMs === after[i].startMs &&
+                       b.endMs === after[i].endMs;
+              });
+
+            // Also verify the frozen array rejects mutation in strict mode.
+            var freezeHolds = true;
+            try {
+              'use strict';
+              A.BOOKINGS.push({ id: 'X', startMs: 0, endMs: 0 });
+              freezeHolds = false; // if push succeeded, freeze failed
+            } catch (e) {
+              freezeHolds = true; // expected TypeError in strict mode
+            }
+
+            return {
+              expected: { available: true, reasonCode: 'UNCHANGED' },
+              actual: {
+                available: same && freezeHolds,
+                reasonCode: same && freezeHolds ? 'UNCHANGED' : 'MUTATED'
+              }
+            };
+          }
+        }
+      ];
+
+      function runTests() {
+        var body = document.getElementById('test-body');
+        var detail = document.getElementById('test-detail');
+        var summary = document.getElementById('test-summary');
+
+        body.textContent = '';
+        detail.textContent = '';
+        summary.textContent = 'Running...';
+
+        var passed = 0, failed = 0, total = tests.length;
+        var log = [];
+
+        tests.forEach(function (t) {
+          var result;
+          try {
+            result = t.run();
+          } catch (err) {
+            result = {
+              expected: { error: 'none' },
+              actual: { error: err.message },
+              threw: true
+            };
+          }
+
+          var ok = !result.threw &&
+                   result.expected.available === result.actual.available &&
+                   result.expected.reasonCode === result.actual.reasonCode;
+
+          if (ok) { passed++; } else { failed++; }
+
+          log.push(t.id + ' ' + (ok ? 'PASS' : 'FAIL') + ' — ' + t.desc);
+          log.push('  expected: ' + JSON.stringify(result.expected));
+          log.push('  actual:   ' + JSON.stringify(result.actual));
+          if (result.threw) log.push('  threw:    ' + result.actual.error);
+          log.push('');
+
+          // Row built with DOM APIs, no innerHTML.
+          var tr = document.createElement('tr');
+
+          var tdId = document.createElement('td');
+          tdId.textContent = t.id;
+          tr.appendChild(tdId);
+
+          var tdDesc = document.createElement('td');
+          tdDesc.textContent = t.desc;
+          tr.appendChild(tdDesc);
+
+          var tdIn = document.createElement('td');
+          tdIn.textContent = JSON.stringify(t.inputs);
+          tdIn.className = 'sc-code';
+          tr.appendChild(tdIn);
+
+          var tdExp = document.createElement('td');
+          tdExp.textContent = JSON.stringify(result.expected);
+          tdExp.className = 'sc-code';
+          tr.appendChild(tdExp);
+
+          var tdAct = document.createElement('td');
+          tdAct.textContent = JSON.stringify(result.actual);
+          tdAct.className = 'sc-code';
+          tr.appendChild(tdAct);
+
+          var tdStatus = document.createElement('td');
+          tdStatus.textContent = ok ? 'PASS' : 'FAIL';
+          tdStatus.className = ok ? 'sc-pass' : 'sc-fail';
+          tr.appendChild(tdStatus);
+
+          body.appendChild(tr);
+        });
+
+        detail.textContent = log.join('\n');
+        summary.textContent = passed + ' passed, ' + failed + ' failed, ' + total + ' total';
+        summary.className = 'sc-summary' + (failed === 0 ? '' : ' sc-fail');
+      }
+
+      function clearTests() {
+        document.getElementById('test-body').textContent = '';
+        document.getElementById('test-detail').textContent = '';
+        var s = document.getElementById('test-summary');
+        s.textContent = 'Not run yet.';
+        s.className = 'sc-summary';
+      }
+
+      document.getElementById('run-btn').addEventListener('click', runTests);
+      document.getElementById('clear-btn').addEventListener('click', clearTests);
+    })();
+  </script>
+</body>
+</html>

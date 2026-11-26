@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Campus Room Checker</title>
+  <style>
+    /* --- Layout --- */
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #f5f6f8;
+      color: #1f2933;
+      line-height: 1.5;
+    }
+    .sc-container {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 24px 20px 48px;
+    }
+    header.sc-header {
+      margin-bottom: 24px;
+    }
+    header.sc-header h1 {
+      font-size: 1.5rem;
+      margin: 0 0 4px;
+    }
+    header.sc-header p {
+      margin: 0;
+      color: #627d98;
+      font-size: 0.95rem;
+    }
+
+    /* --- Form --- */
+    .sc-form {
+      background: #fff;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+      display: grid;
+      gap: 16px;
+    }
+    .sc-field {
+      display: grid;
+      gap: 6px;
+    }
+    .sc-field label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #334e68;
+    }
+    .sc-field input[type="date"],
+    .sc-field input[type="time"],
+    .sc-field input[type="number"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd2d9;
+      border-radius: 8px;
+      font-size: 1rem;
+      background: #fff;
+      color: #1f2933;
+    }
+    .sc-field input:focus {
+      outline: 2px solid #2b6cb0;
+      outline-offset: 0;
+      border-color: #2b6cb0;
+    }
+    .sc-check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sc-check-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+    }
+    .sc-check-row label {
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+    button.sc-submit {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 8px;
+      background: #2b6cb0;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    button.sc-submit:hover { background: #234e87; }
+    button.sc-submit:active { background: #1c3d6b; }
+
+    /* --- Result --- */
+    .sc-result {
+      margin-top: 24px;
+      padding: 20px;
+      border-radius: 12px;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      white-space: pre-wrap;
+      font-family: "SF Mono", "Fira Mono", "Consolas", monospace;
+      font-size: 0.95rem;
+      min-height: 60px;
+      border-left: 4px solid #cbd2d9;
+    }
+    .sc-result.sc-available {
+      border-left-color: #2f855a;
+      background: #f0fff4;
+    }
+    .sc-result.sc-unavailable {
+      border-left-color: #c53030;
+      background: #fff5f5;
+    }
+
+    /* --- Bookings reference --- */
+    .sc-bookings {
+      margin-top: 28px;
+    }
+    .sc-bookings h2 {
+      font-size: 1.1rem;
+      margin: 0 0 10px;
+    }
+    .sc-bookings ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 8px;
+    }
+    .sc-bookings li {
+      background: #fff;
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 0.9rem;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+      border-left: 3px solid #2b6cb0;
+    }
+    .sc-bookings li b { color: #234e87; }
+
+    /* --- Mobile (360px) --- */
+    @media (max-width: 400px) {
+      .sc-container { padding: 16px 12px 32px; }
+      header.sc-header h1 { font-size: 1.25rem; }
+      .sc-form { padding: 16px; }
+      .sc-result { padding: 14px; font-size: 0.85rem; }
+      .sc-bookings li { padding: 10px 12px; font-size: 0.82rem; }
+      button.sc-submit { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sc-container">
+    <header class="sc-header">
+      <h1>Smart Campus Room Checker</h1>
+      <p>Check availability against fixed fictional bookings on 2026-12-10.</p>
+    </header>
+
+    <form class="sc-form" id="check-form" novalidate>
+      <div class="sc-field">
+        <label for="start-date">Start date</label>
+        <input type="date" id="start-date" name="start-date" value="2026-12-10" />
+      </div>
+      <div class="sc-field">
+        <label for="start-time">Start time</label>
+        <input type="time" id="start-time" name="start-time" value="11:00" />
+      </div>
+      <div class="sc-field">
+        <label for="duration">Duration (minutes)</label>
+        <input type="number" id="duration" name="duration" value="60" min="1" max="120" step="1" />
+      </div>
+      <div class="sc-check-row">
+        <input type="checkbox" id="blocked" name="blocked" />
+        <label for="blocked">Room is blocked</label>
+      </div>
+      <button type="submit" class="sc-submit">Check availability</button>
+    </form>
+
+    <div class="sc-result" id="result-output" aria-live="polite">
+Click "Check availability" to see the result.
+    </div>
+
+    <section class="sc-bookings">
+      <h2>Fixed bookings (2026-12-10)</h2>
+      <ul>
+        <li><b>B1</b> — 10:00 to 11:00</li>
+        <li><b>B2</b> — 14:00 to 15:30</li>
+      </ul>
+    </section>
+  </div>
+
+  <script src="validation.js"></script>
+  <script src="availability.js"></script>
+  <script src="ui.js"></script>
+  <script>
+    (function () {
+      var form = document.getElementById('check-form');
+      var output = document.getElementById('result-output');
+      SC_UI.init(form, output);
+    })();
+  </script>
+</body>
+</html>
