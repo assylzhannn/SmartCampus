@@ -44,10 +44,19 @@ describe('AC2: rejects durations longer than 120 minutes', () => {
       bookings: oneBooking(),
     });
     expect(reasons).toEqual([
-      'Booking duration is 121 minutes \u2014 maximum allowed is 120 minutes.',
+            'Booking duration is 121 minutes \u2014 maximum allowed is 120 minutes. Please choose a duration of 120 minutes or less.',
     ]);
   });
-
+    it('AC6: 121-minute message tells the user the allowed maximum', () => {
+    const reasons = validateRequest({
+      start: 720,
+      end: 841,
+      now: NOW,
+      blocked: false,
+      bookings: oneBooking(),
+    });
+    expect(reasons.join(' ')).toContain('120 minutes or less');
+  });
   it('AC2: accepts a 120-minute booking in a free room', () => {
     const reasons = validateRequest({
       start: 720,
