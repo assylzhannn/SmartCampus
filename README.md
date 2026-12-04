@@ -81,3 +81,9 @@ This prototype has no backend, no database, and no login. Room data is fictional
 and lives in `src/data/rooms.ts`. Bookings are never saved. See `AGENTS.md` for
 the full set of engineering rules and prohibited actions, and `FEATURE.md` for
 the explain-availability feature specification.
+
+## Baseline commit :
+git add .
+git commit -m "chore: add README and baseline for practice 13"
+git push origin main
+git rev-parse -- 33a7daaae796846f8768c020df6b630956c391ff
