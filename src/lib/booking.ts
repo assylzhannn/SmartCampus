@@ -55,7 +55,7 @@ export function validateRequest({
   }
   if (end - start > MAX_DURATION_MINUTES) {
     reasons.push(
-      `Booking duration is ${end - start} minutes — maximum allowed is ${MAX_DURATION_MINUTES} minutes.`,
+      `Booking duration is ${end - start} minutes — maximum allowed is ${MAX_DURATION_MINUTES} minutes. Please choose a duration of ${MAX_DURATION_MINUTES} minutes or less.`,
     );
   }
 
